@@ -63,6 +63,9 @@ jobs:
       - name: Windows Server offline regression
         run: cargo test --locked -p qingjian-windows-server --lib legacy_cloud_configuration_cannot_enable_prediction_on_reload
 
+      - name: Windows launcher regression
+        run: cargo test --locked -p qingjian-windows-tsf --lib server_exe_sits_next_to_the_dll
+
       - name: Build installer
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File apps\windows\installer\build.ps1

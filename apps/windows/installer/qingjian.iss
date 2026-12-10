@@ -72,7 +72,7 @@ FinishedLabel=安装完成。请注销后重新登录（或重启电脑），青
 ; DLL 按版本起名并排装；卸载时若仍被占用，登记成重启后删。
 Source: "{#Repo}\target\release\qingjian_tsf.dll";      DestDir: "{app}"; DestName: "{#TsfDll}"; Flags: ignoreversion uninsrestartdelete
 Source: "{#Repo}\target\i686-pc-windows-msvc\release\qingjian_tsf.dll"; DestDir: "{app}"; DestName: "{#TsfDll32}"; Flags: ignoreversion uninsrestartdelete
-Source: "{#Repo}\target\release\qingjian-settings.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Repo}\target\release\qingjian-settings.exe"; DestDir: "{app}"; DestName: "中文输入法设置.exe"; Flags: ignoreversion
 ; —— 随包生成数据（只装运行时要的 .qj / .tsv，不装 dev 中间产物）——
 ; 随包词库从词库仓库取（tools\release\dicts.lock，data-fetch.sh 解到 data\generated），换随包词库要同步这几行与 build.ps1
 Source: "{#Repo}\data\generated\dict.qj";               DestDir: "{app}\data\generated"; Flags: ignoreversion
@@ -103,17 +103,17 @@ Source: "{#Repo}\assets\sample\dict.tsv";        DestDir: "{app}\assets\sample";
 Source: "{#Repo}\target\installer\onnxruntime\onnxruntime.dll"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
 Source: "{#Repo}\target\installer\onnxruntime\*.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 ; —— Server 放最后：它一落地，旧版 DLL 就能把它拉起来并占住数据文件（见文件头）——
-Source: "{#Repo}\target\release\qingjian-server.exe";   DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Repo}\target\release\qingjian-server.exe";   DestDir: "{app}"; DestName: "中文输入法.exe"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\青简设置"; Filename: "{app}\qingjian-settings.exe"
+Name: "{group}\中文输入法设置"; Filename: "{app}\中文输入法设置.exe"
 Name: "{group}\卸载青简"; Filename: "{uninstallexe}"
 ; 登录自启：登录时 Explorer 走 ShellExecute 拉起本快捷方式 → AppInfo 授予 uiAccess，候选窗才能盖过商店 / 任务栏搜索。
 ; 用 {commonstartup}（所有用户「启动」文件夹）而非 {userstartup}：本安装器是 admin 机器级安装，
 ; admin 模式下写每用户区会落到「谁提权就写谁」的 profile（Inno 会告警且可能不是目标用户）；
 ; 机器级「启动」项对每个登录用户都在其会话里由该用户的 Explorer 拉起，仍是 per-user 运行、仍授予 uiAccess。
 ; （计划任务直接拉起拿不到 uiAccess，故不用 schtasks。）
-Name: "{commonstartup}\青简 Server"; Filename: "{app}\qingjian-server.exe"; WorkingDir: "{app}"
+Name: "{commonstartup}\中文输入法"; Filename: "{app}\中文输入法.exe"; WorkingDir: "{app}"
 
 [Run]
 ; ① UWP/AppContainer 应用要能读安装目录才能加载 DLL（*S-1-15-2-1 = ALL APPLICATION PACKAGES，按 SID 与语言无关）。
@@ -133,9 +133,9 @@ Filename: "{syswow64}\regsvr32.exe"; Parameters: "/s ""{app}\{#TsfDll32}"""; \
 ; 反向：先删登录任务、杀 Server / 设置程序、反注册 DLL，Inno 再删文件（DLL 若仍被占用，重启后删）。
 Filename: "{sys}\schtasks.exe"; Parameters: "/delete /tn ""Qingjian Server"" /f"; \
   Flags: runhidden; RunOnceId: "DelLogonTask"
-Filename: "{sys}\taskkill.exe"; Parameters: "/im qingjian-server.exe /f"; \
+Filename: "{sys}\taskkill.exe"; Parameters: "/im 中文输入法.exe /f"; \
   Flags: runhidden; RunOnceId: "KillServer"
-Filename: "{sys}\taskkill.exe"; Parameters: "/im qingjian-settings.exe /f"; \
+Filename: "{sys}\taskkill.exe"; Parameters: "/im 中文输入法设置.exe /f"; \
   Flags: runhidden; RunOnceId: "KillSettings"
 Filename: "{sys}\taskkill.exe"; Parameters: "/im qingjian-clipboard.exe /f"; \
   Flags: runhidden; RunOnceId: "KillClipboard"
@@ -147,6 +147,10 @@ Filename: "{syswow64}\regsvr32.exe"; Parameters: "/u /s ""{app}\{#TsfDll32}"""; 
   Flags: runhidden; RunOnceId: "UnregDll32"
 
 [InstallDelete]
+Type: files; Name: "{app}\qingjian-server.exe"
+Type: files; Name: "{app}\qingjian-settings.exe"
+Type: files; Name: "{group}\青简设置.lnk"
+Type: files; Name: "{commonstartup}\青简 Server.lnk"
 ; 只清除旧版的图标文件，保留其他目录内容。
 Type: files; Name: "{app}\qingjian.ico"
 Type: files; Name: "{commonappdata}\Qingjian\qingjian.ico"
@@ -215,11 +219,11 @@ end;
 
 { 运行中的 exe 不能覆盖但能改名：改成 qingjian-server.old-<随机>.exe 腾出名字，旧版 DLL 就拉不起它（见文件头）。
   装完由 DeleteStaleFiles 删掉。 }
-procedure RetireServerExe;
+procedure RetireServerExe(const Image: String);
 var
   Path: String;
 begin
-  Path := ExpandConstant('{app}\qingjian-server.exe');
+  Path := ExpandConstant('{app}\') + Image;
   if FileExists(Path) then
     if not RenameFile(Path, ExpandConstant('{app}\qingjian-server.old-') + IntToStr(Random(1000000)) + '.exe') then
       Log('改名旧 Server 失败: ' + Path);
@@ -253,7 +257,9 @@ procedure DetectPreviousInstallation;
 var
   Path, Version: String;
 begin
-  Path := ExpandConstant('{app}\qingjian-server.exe');
+  Path := ExpandConstant('{app}\中文输入法.exe');
+  if not FileExists(Path) then
+    Path := ExpandConstant('{app}\qingjian-server.exe');
   if FileExists(Path) then
   begin
     Version := GetIniString('Install', 'Version', '', ExpandConstant('{app}\offline-install.ini'));
@@ -281,7 +287,10 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   DetectPreviousInstallation;
-  RetireServerExe;
+  RetireServerExe('中文输入法.exe');
+  RetireServerExe('qingjian-server.exe');
+  KillProcess('中文输入法.exe');
+  KillProcess('中文输入法设置.exe');
   KillProcess('qingjian-server.exe');
   KillProcess('qingjian-settings.exe');
   KillProcess('qingjian-clipboard.exe');
@@ -367,7 +376,10 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
-    RetireServerExe;
+  begin
+    RetireServerExe('中文输入法.exe');
+    RetireServerExe('qingjian-server.exe');
+  end;
 end;
 
 { 装完在完成页点 Finish 后立即起一次 Server。
@@ -380,6 +392,6 @@ begin
   Result := True;
   if (CurPageID = wpFinished) and (not WizardSilent) then
     ShellExecAsOriginalUser(
-      '', ExpandConstant('{app}\qingjian-server.exe'), '', '',
+      '', ExpandConstant('{app}\中文输入法.exe'), '', '',
       SW_SHOWNORMAL, ewNoWait, ErrorCode);
 end;

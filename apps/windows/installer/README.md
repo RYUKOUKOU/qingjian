@@ -15,8 +15,8 @@
 C:\Program Files\Qingjian\
     qingjian_tsf-<版本>.dll       TSF 文本服务（64 位；被加载进每个应用进程；按版本起名，见「升级」）
     qingjian_tsf-<版本>-x86.dll   同上的 32 位版（企业微信 / WPS / 32 位 QQ 这类 32 位应用只能加载它）
-    qingjian-server.exe       输入内核 Server（跑在应用进程外）
-    qingjian-settings.exe     设置程序（apps\settings，三平台共用，不依赖 Windows App Runtime）
+    中文输入法.exe       输入内核 Server（跑在应用进程外）
+    中文输入法设置.exe     设置程序（apps\settings，三平台共用，不依赖 Windows App Runtime）
     qingjian-settings-legacy.exe  旧版设置程序（WinUI，开始菜单「青简旧版设置」，留一个版本作回退）
     Microsoft.UI.Xaml.dll …   旧版设置程序自带的 Windows App Runtime（自包含部署，见下节；约 56 MB / 185 个文件）
     data\generated\           dict.qj / zhangju-full.qjm / glossary-{en,zh}.qj / english.qj / english-ipa.qj / vietnamese*.qj / dicts\*.qj / schemes\wubi86.qj
@@ -85,3 +85,5 @@ powershell -ExecutionPolicy Bypass -File apps\windows\installer\build.ps1
 - **签名**：发版证书就绪后在这里加 `SignTool`（对应 mac 的 Developer ID）；开发期用 `-Sign` 的自签证书。
 - **没证书的包**（CI 内测版）：先设 `$env:QINGJIAN_UIACCESS = '0'` 再打，Server 不嵌 uiAccess——没签名的 exe 带 uiAccess=true 会起不来。
   代价是候选窗在 UWP 宿主里可能被盖住。`release.yml` 的 `windows` job 就是这么打的。
+
+离线包通过 Inno Setup 的 `DestName` 安装为中文文件名；Cargo 产物仍保留上游英文名称。TSF DLL 和设置启动入口使用安装后的中文名称，手工部署也需按此重命名。

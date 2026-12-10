@@ -36,18 +36,18 @@ function Assert-NoUninstallEntry {
         }
     }
 }
-for ($attempt = 1; $attempt -le 2; $attempt++) {
+for ($attempt = 1; $attempt -le 3; $attempt++) {
     $log = Join-Path $env:RUNNER_TEMP "qingjian-install-$attempt.log"
     $process = Start-Process $setup[0].FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"" -Wait -PassThru
     if ($process.ExitCode -ne 0) { throw "Installation failed: $($process.ExitCode)" }
     if (!(Test-Path $uninstaller) -or !(Test-Path $marker)) { throw 'Missing uninstaller or version marker' }
     Assert-NoUninstallEntry
-    $server = Get-Item (Join-Path $installDir 'qingjian-server.exe')
+    $server = Get-Item (Join-Path $installDir '中文输入法.exe')
     if ($server.VersionInfo.FileDescription -ne 'Windows Chinese Input Method (Qingjian)' -or
         $server.VersionInfo.ProductName -ne 'Qingjian') {
         throw 'Unexpected Windows process description or product name'
     }
-    foreach ($exe in @($server.FullName, (Join-Path $installDir 'qingjian-settings.exe'))) {
+    foreach ($exe in @($server.FullName, (Join-Path $installDir '中文输入法设置.exe'))) {
         # -1 + null output arrays queries the number of icon groups, not the shell fallback.
         if (!(Test-Path $exe) -or [QingjianIconCheck]::ExtractIconEx($exe, -1, [IntPtr]::Zero, [IntPtr]::Zero, 0) -ne 0) {
             throw "Expected Windows fallback icon for $exe"
@@ -56,10 +56,13 @@ for ($attempt = 1; $attempt -le 2; $attempt++) {
     foreach ($icon in $oldIcons) {
         if (Test-Path $icon) { throw "Legacy branded icon remains at $icon" }
     }
-    foreach ($name in @('qingjian-clipboard.exe', 'qingjian-settings-legacy.exe')) {
+    foreach ($name in @('qingjian-server.exe', 'qingjian-settings.exe', 'qingjian-clipboard.exe', 'qingjian-settings-legacy.exe')) {
         if (Test-Path (Join-Path $installDir $name)) { throw "Unexpected bundled executable: $name" }
     }
     if ($attempt -eq 1) {
+        # 模拟旧英文文件名版本，验证目录识别和迁移清理。
+        Move-Item $server.FullName (Join-Path $installDir 'qingjian-server.exe')
+        Move-Item (Join-Path $installDir '中文输入法设置.exe') (Join-Path $installDir 'qingjian-settings.exe')
         # 模拟从使用旧款图标的版本升级，不应保留已弃用文件。
         foreach ($icon in $oldIcons) {
             New-Item -ItemType Directory -Path (Split-Path $icon -Parent) -Force | Out-Null
@@ -74,11 +77,11 @@ for ($attempt = 1; $attempt -le 2; $attempt++) {
             } finally { $root.Dispose() }
         }
     }
-    if ($attempt -eq 2 -and !(Select-String -Path $log -Pattern '安装目录发现旧版' -Encoding UTF8 -Quiet)) { throw 'Reinstall did not detect existing Server' }
+    if ($attempt -ge 2 -and !(Select-String -Path $log -Pattern '安装目录发现旧版' -Encoding UTF8 -Quiet)) { throw 'Reinstall did not detect existing Server' }
 }
 $process = Start-Process $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
 if ($process.ExitCode -ne 0) { throw "Uninstallation failed: $($process.ExitCode)" }
 Assert-NoUninstallEntry
-if (Test-Path (Join-Path $installDir 'qingjian-server.exe')) { throw 'Server survived uninstallation' }
+if (Test-Path (Join-Path $installDir '中文输入法.exe')) { throw 'Server survived uninstallation' }
 if ((Get-Content $sentinel -Raw).Trim() -ne 'preserve-user-data') { throw 'User data changed' }
 Write-Host 'PASS: installation, directory-based reinstall, hidden app entry, uninstallation, user-data preservation'
