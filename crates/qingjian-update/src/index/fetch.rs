@@ -13,7 +13,9 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 /// 下载索引与签名，验过签名再解析。请求只带 `青简/<版本>` 的 User-Agent，没有任何标识。
 pub(crate) fn fetch_index(current_version: &str) -> Result<Index, UpdateError> {
     if cfg!(windows) {
-        return Err(UpdateError::Offline);
+        return Err(UpdateError::Runtime(std::io::Error::other(
+            "Update checks are unavailable in the offline edition",
+        )));
     }
     let url = std::env::var("QINGJIAN_UPDATE_INDEX").unwrap_or_else(|_| INDEX_URL.to_owned());
     let runtime = tokio::runtime::Builder::new_current_thread()

@@ -3,9 +3,6 @@ use thiserror::Error;
 /// 检查更新失败的原因；一律只记日志，不打扰输入。
 #[derive(Debug, Error)]
 pub enum UpdateError {
-    #[error("update checks are unavailable in the offline edition")]
-    Offline,
-
     #[error("request failed: {0}")]
     Request(#[from] reqwest::Error),
 

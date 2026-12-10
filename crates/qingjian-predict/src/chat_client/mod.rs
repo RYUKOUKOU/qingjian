@@ -176,7 +176,9 @@ impl ChatClient {
     /// 发一次请求，返回原始 JSON。
     async fn send(&self, body: &serde_json::Value) -> Result<serde_json::Value, PredictError> {
         if cfg!(windows) {
-            return Err(PredictError::Offline);
+            return Err(PredictError::Runtime(std::io::Error::other(
+            "Cloud requests are unavailable in the offline edition",
+        )));
         }
         if let Some(path) = &self.usage_path {
             ApiUsageStats::record_request(path);

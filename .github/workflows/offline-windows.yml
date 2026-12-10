@@ -57,6 +57,9 @@ jobs:
           Start-Process -FilePath $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait
           & "${env:ProgramFiles}\Inno Setup 7\ISCC.exe" --version
 
+      - name: Windows Server offline regression
+        run: cargo test --locked -p qingjian-windows-server --lib legacy_cloud_configuration_cannot_enable_prediction_on_reload
+
       - name: Build installer
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File apps\windows\installer\build.ps1

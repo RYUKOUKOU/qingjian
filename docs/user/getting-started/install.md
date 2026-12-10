@@ -63,3 +63,5 @@ Windows 上，**升级前已经打开的程序要重新打开才会用上新版*
 只改设置不受此影响，改完一秒内生效。
 
 卸载见 [卸载](../help/uninstall.md)。
+
+Windows 离线版保留本地设置和随包模型；云服务、更新检查、在线下载和剪贴板同步不可用。任务管理器中，输入法后台程序的英文描述为 `Windows Chinese Input Method (Qingjian)`。

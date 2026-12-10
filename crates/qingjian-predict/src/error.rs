@@ -2,9 +2,6 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum PredictError {
-    #[error("cloud prediction is unavailable in the offline edition")]
-    Offline,
-
     #[error("no API key: set `api_key` in config or the `{0}` environment variable")]
     MissingApiKey(String),
 
