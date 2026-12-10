@@ -31,8 +31,8 @@ fn main() {
 #[cfg(windows)]
 fn embed_version_info() {
     if let Err(error) = winresource::WindowsResource::new()
-        .set("FileDescription", "Windows Chinese Input Method (Qingjian)")
-        .set("ProductName", "Qingjian")
+        .set("FileDescription", "Windows Chinese Input Method")
+        .set("ProductName", "Input Method")
         .compile()
     {
         println!("cargo:warning=嵌入 Server 版本信息失败: {error}");
