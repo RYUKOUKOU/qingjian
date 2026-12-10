@@ -1,4 +1,8 @@
 mod asset;
+#[cfg(not(windows))]
+mod fetch;
+#[cfg(windows)]
+#[path = "offline_fetch.rs"]
 mod fetch;
 mod release;
 mod signature;

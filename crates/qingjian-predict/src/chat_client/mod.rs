@@ -173,13 +173,15 @@ impl ChatClient {
         Ok(body)
     }
 
+    /// Windows 不编译远程请求实现。
+    #[cfg(windows)]
+    async fn send(&self, _body: &serde_json::Value) -> Result<serde_json::Value, PredictError> {
+        Err(PredictError::Runtime(std::io::Error::other("Cloud requests are unavailable in the offline edition")))
+    }
+
     /// 发一次请求，返回原始 JSON。
+    #[cfg(not(windows))]
     async fn send(&self, body: &serde_json::Value) -> Result<serde_json::Value, PredictError> {
-        if cfg!(windows) {
-            return Err(PredictError::Runtime(std::io::Error::other(
-            "Cloud requests are unavailable in the offline edition",
-        )));
-        }
         if let Some(path) = &self.usage_path {
             ApiUsageStats::record_request(path);
         }
@@ -608,4 +610,17 @@ mod tests {
             .block_on(async { client.get(&url).send().await.unwrap() });
         server.join().unwrap()
     }
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn offline_cloud_does_not_connect() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let config = PredictConfig { base_url: format!("http://{}", listener.local_addr().unwrap()), ..PredictConfig::default() };
+    let client = ChatClient::new(&config, "test".to_owned());
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let result = runtime.block_on(client.send(&serde_json::json!({})));
+    assert!(matches!(result, Err(PredictError::Runtime(_))));
+    assert_eq!(listener.accept().unwrap_err().kind(), std::io::ErrorKind::WouldBlock);
 }

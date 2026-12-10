@@ -43,8 +43,8 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
     if (!(Test-Path $uninstaller) -or !(Test-Path $marker)) { throw 'Missing uninstaller or version marker' }
     Assert-NoUninstallEntry
     $server = Get-Item (Join-Path $installDir 'ChineseInputMethod.exe')
-    if ($server.VersionInfo.FileDescription -ne 'Windows Chinese Input Method (Qingjian)' -or
-        $server.VersionInfo.ProductName -ne 'Qingjian') {
+    if ($server.VersionInfo.FileDescription -ne 'Windows Chinese Input Method' -or
+        $server.VersionInfo.ProductName -ne 'Input Method') {
         throw 'Unexpected Windows process description or product name'
     }
     foreach ($exe in @($server.FullName, (Join-Path $installDir 'ChineseInputMethodSettings.exe'))) {

@@ -91,3 +91,26 @@ fn blocked_words_keep_entries_added_outside_the_settings_page() {
     );
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
+
+#[cfg(windows)]
+#[test]
+fn offline_network_actions_remain_blocked() {
+    use bamboo_slip::App;
+    use crate::message::Message;
+    let path = temp_config("offline-network", "");
+    let mut settings = Settings::load(path.clone());
+    for message in [
+        Message::CheckUpdate,
+        Message::TestCloud,
+        Message::FetchDictIndex,
+        Message::DownloadDict("glossary-ja".to_owned()),
+        Message::OpenLink("https://example.invalid".to_owned()),
+    ] {
+        settings.update(message);
+    }
+    assert!(!settings.update.running());
+    assert!(settings.download.stage().is_none());
+    assert!(crate::system::action::open("https://example.invalid").is_err());
+    assert!(crate::system::action::open(r"\\server\share").is_err());
+    std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}

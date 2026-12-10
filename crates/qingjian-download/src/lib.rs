@@ -12,7 +12,12 @@ use webpki_roots as _;
 pub mod dicts;
 mod downloads;
 mod error;
+#[cfg(not(windows))]
 mod fetch;
+#[cfg(windows)]
+#[path = "offline_fetch.rs"]
+mod fetch;
+#[cfg(not(windows))]
 mod http;
 mod install;
 mod item;
