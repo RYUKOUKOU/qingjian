@@ -42,12 +42,12 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
     if ($process.ExitCode -ne 0) { throw "Installation failed: $($process.ExitCode)" }
     if (!(Test-Path $uninstaller) -or !(Test-Path $marker)) { throw 'Missing uninstaller or version marker' }
     Assert-NoUninstallEntry
-    $server = Get-Item (Join-Path $installDir '中文输入法.exe')
+    $server = Get-Item (Join-Path $installDir 'ChineseInputMethod.exe')
     if ($server.VersionInfo.FileDescription -ne 'Windows Chinese Input Method (Qingjian)' -or
         $server.VersionInfo.ProductName -ne 'Qingjian') {
         throw 'Unexpected Windows process description or product name'
     }
-    foreach ($exe in @($server.FullName, (Join-Path $installDir '中文输入法设置.exe'))) {
+    foreach ($exe in @($server.FullName, (Join-Path $installDir 'ChineseInputMethodSettings.exe'))) {
         # -1 + null output arrays queries the number of icon groups, not the shell fallback.
         if (!(Test-Path $exe) -or [QingjianIconCheck]::ExtractIconEx($exe, -1, [IntPtr]::Zero, [IntPtr]::Zero, 0) -ne 0) {
             throw "Expected Windows fallback icon for $exe"
@@ -62,7 +62,7 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
     if ($attempt -eq 1) {
         # 模拟旧英文文件名版本，验证目录识别和迁移清理。
         Move-Item $server.FullName (Join-Path $installDir 'qingjian-server.exe')
-        Move-Item (Join-Path $installDir '中文输入法设置.exe') (Join-Path $installDir 'qingjian-settings.exe')
+        Move-Item (Join-Path $installDir 'ChineseInputMethodSettings.exe') (Join-Path $installDir 'qingjian-settings.exe')
         # 模拟从使用旧款图标的版本升级，不应保留已弃用文件。
         foreach ($icon in $oldIcons) {
             New-Item -ItemType Directory -Path (Split-Path $icon -Parent) -Force | Out-Null
@@ -82,6 +82,6 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
 $process = Start-Process $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
 if ($process.ExitCode -ne 0) { throw "Uninstallation failed: $($process.ExitCode)" }
 Assert-NoUninstallEntry
-if (Test-Path (Join-Path $installDir '中文输入法.exe')) { throw 'Server survived uninstallation' }
+if (Test-Path (Join-Path $installDir 'ChineseInputMethod.exe')) { throw 'Server survived uninstallation' }
 if ((Get-Content $sentinel -Raw).Trim() -ne 'preserve-user-data') { throw 'User data changed' }
 Write-Host 'PASS: installation, directory-based reinstall, hidden app entry, uninstallation, user-data preservation'

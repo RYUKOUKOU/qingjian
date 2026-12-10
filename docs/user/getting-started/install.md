@@ -66,4 +66,4 @@ Windows 上，**升级前已经打开的程序要重新打开才会用上新版*
 
 Windows 离线版保留本地设置和随包模型；云服务、更新检查、在线下载和剪贴板同步不可用。任务管理器中，输入法后台程序的英文描述为 `Windows Chinese Input Method (Qingjian)`。
 
-Windows 离线安装包的后台程序为 `中文输入法.exe`，设置程序为 `中文输入法设置.exe`；升级会识别并清理旧英文文件名。任务管理器的描述仍由可执行文件的 `FileDescription` 版本资源提供。
+Windows 离线安装包的后台程序为 `ChineseInputMethod.exe`，设置程序为 `ChineseInputMethodSettings.exe`；升级会识别并清理旧英文文件名。任务管理器的描述仍由可执行文件的 `FileDescription` 版本资源提供。

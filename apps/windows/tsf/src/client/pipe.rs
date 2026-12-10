@@ -23,11 +23,11 @@ pub type PipeStream = File;
 const BUSY_WAIT_MS: u32 = 300;
 const BUSY_RETRIES: u32 = 1;
 
-/// 连本用户、本登录会话的 Server，并确认对面就是 DLL 同目录的 `中文输入法.exe`。
+/// 连本用户、本登录会话的 Server，并确认对面就是 DLL 同目录的 `ChineseInputMethod.exe`。
 pub fn connect_default() -> io::Result<PipeStream> {
     let me = UserSid::current()?;
     let expected = server_exe()
-        .ok_or_else(|| io::Error::other("cannot locate 中文输入法.exe next to the DLL"))?;
+        .ok_or_else(|| io::Error::other("cannot locate ChineseInputMethod.exe next to the DLL"))?;
     let stream = connect(&pipe_name(&me)?)?;
     if !server_is_trusted(HANDLE(stream.as_raw_handle()), &expected, &me) {
         return Err(io::Error::new(
