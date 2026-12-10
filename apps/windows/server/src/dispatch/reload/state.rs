@@ -8,9 +8,8 @@ use qingjian_dictionary::Dictionary;
 use qingjian_platform::code_schemes;
 use qingjian_platform::code_tables::AuxCodeSources;
 use qingjian_platform::{
-    AuxCodeConfig, DictionariesConfig, UpdateConfig, UserDirs, extra_dictionaries,
+    AuxCodeConfig, DictionariesConfig, UserDirs, extra_dictionaries,
 };
-use qingjian_predict::PredictConfig;
 use qingjian_translate::DOWNLOADED_DIR;
 
 /// 随包与用户数据目录：启动与热加载用的是同一批（词库、码表）。
@@ -114,9 +113,6 @@ pub(crate) struct ConfigReload {
     /// 上次看到的 mtime。
     pub(super) last_mtime: Option<SystemTime>,
 
-    /// 已应用的 `[predict]`。
-    pub(super) applied_predict: PredictConfig,
-
     /// 已应用的 `[dictionaries]`。
     pub(super) applied_dictionaries: DictionariesConfig,
 
@@ -131,12 +127,6 @@ pub(crate) struct ConfigReload {
 
     /// 最近看到的下载释义表快照：设置页装上新表不改配置，靠它发现并重装。
     pub(super) glossary_files: Vec<(PathBuf, Option<SystemTime>, u64)>,
-
-    /// 当前的 `[update]`。
-    pub(super) update: UpdateConfig,
-
-    /// 检查更新：结果写进 `cache\update.json`，设置程序的「关于」页读它；拿不到用户目录时没有。
-    pub(super) updates: Option<qingjian_update::Checker>,
 }
 
 impl ConfigReload {

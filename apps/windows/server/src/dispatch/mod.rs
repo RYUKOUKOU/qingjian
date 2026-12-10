@@ -43,7 +43,7 @@ pub use self::key_hint::{KeyHintContent, KeyHintView};
 use self::panel::PanelGrid;
 pub use self::panel::{PanelCell, PanelFrame, PanelMouse};
 use self::reload::ConfigReload;
-pub use self::reload::{DataDirs, attach_cloud};
+pub use self::reload::DataDirs;
 pub use self::rescore::{ModelDirs, find_model};
 use self::rescore::{ModelLoader, RescoreState};
 pub use self::schemes::find_bundled_schemes;

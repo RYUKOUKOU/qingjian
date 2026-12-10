@@ -267,10 +267,6 @@ fn main() -> ExitCode {
     engine.set_hold_selections(config.general.hold_selections);
     engine.set_context_memory(config.model.context_memory_seconds);
     engine.log_session(env!("CARGO_PKG_VERSION"), "windows");
-    let usage_path = user
-        .as_ref()
-        .map(|user| user.records().join(qingjian_predict::API_USAGE_FILE));
-    dispatch::attach_cloud(&mut engine, &config.predict, usage_path);
     let router_config = RouterConfig::from(&config);
     let mut router = Router::new(engine, router_config.clone());
     let vietnamese_words = generated(&root, "vietnamese.qj").and_then(|path| {
