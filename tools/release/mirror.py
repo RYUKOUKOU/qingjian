@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import shutil
 import sys
+import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
@@ -66,18 +68,27 @@ def sha256(path: Path) -> str:
 def download(urls: list[str], expected: str, target: Path) -> None:
     """先回来的那边下；断了或 SHA-256 对不上换下一边，都不行就停。"""
     partial = target.with_name(target.name + ".part")
-    for response in race(urls):
-        with response:
-            try:
-                with partial.open("wb") as file:
-                    shutil.copyfileobj(response, file, 1 << 20)
-            except OSError as error:
-                print(f"  {host(response)}: {error}", file=sys.stderr)
-                continue
-        if sha256(partial) == expected:
-            partial.replace(target)
-            print(f"  {host(response)}")
-            return
-        print(f"  {host(response)}: SHA-256 mismatch", file=sys.stderr)
+    # 镜像偶尔返回截断内容；每轮重新请求地址，但始终以锁文件摘要为准。
+    for attempt in range(3):
+        if attempt:
+            time.sleep(attempt)
+        for response in race(urls):
+            with response:
+                try:
+                    with partial.open("wb") as file:
+                        shutil.copyfileobj(response, file, 1 << 20)
+                except (OSError, http.client.IncompleteRead) as error:
+                    print(f"  {host(response)}: {error}", file=sys.stderr)
+                    continue
+            actual = sha256(partial)
+            if actual == expected:
+                partial.replace(target)
+                print(f"  {host(response)}")
+                return
+            print(
+                f"  {host(response)}: SHA-256 mismatch (attempt {attempt + 1}/3, "
+                f"bytes={partial.stat().st_size}, expected={expected}, actual={actual})",
+                file=sys.stderr,
+            )
     partial.unlink(missing_ok=True)
     sys.exit(f"no mirror served a matching {target.name}")
