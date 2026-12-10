@@ -26,7 +26,6 @@
 #endif
 #define AppName "青简"
 #define Publisher "青简"
-#define WebsiteUrl "https://qingjian.im"
 ; 脚本相对仓库根（ime/）：installer → windows → apps → ime
 #define Repo "..\..\.."
 ; 按版本起名的 TSF DLL（见文件头「升级」）。
@@ -38,9 +37,13 @@ AppId={{A7E3C1F2-5B94-4D6A-9C0E-2F8B1D3A6E70}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#Publisher}
-AppSupportURL={#WebsiteUrl}
 VersionInfoVersion={#AppVersionNumeric}
 DefaultDirName={autopf}\Qingjian
+; 固定目录发现旧版，不读取卸载注册表决定安装位置。
+UsePreviousAppDir=no
+DisableDirPage=yes
+CreateUninstallRegKey=no
+Uninstallable=yes
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
@@ -53,7 +56,6 @@ CloseApplications=no
 OutputDir={#Repo}\target\installer
 OutputBaseFilename=qingjian-{#AppVersion}-windows-x86_64-setup
 SetupIconFile={#Repo}\apps\windows\tsf\resources\qingjian.ico
-UninstallDisplayIcon={app}\qingjian.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -192,6 +194,7 @@ Type: files; Name: "{app}\qingjian_tsf-*.dll"
 Type: files; Name: "{app}\qingjian-server.old-*.exe"
 ; 运行日志只用来排查问题，卸载后没用了；学习数据与设置在别处，照旧保留。只清得到运行卸载程序的这个用户。
 Type: filesandordirs; Name: "{localappdata}\Qingjian\logs"
+Type: files; Name: "{app}\offline-install.ini"
 
 [Code]
 function CreateMutex(Attributes: Longint; InitialOwner: BOOL; Name: String): THandle;
@@ -251,10 +254,39 @@ begin
   end;
 end;
 
+{ 只按目标目录内的 Server 和版本标记识别升级，不依赖卸载注册表。 }
+procedure DetectPreviousInstallation;
+var
+  Path, Version: String;
+begin
+  Path := ExpandConstant('{app}\qingjian-server.exe');
+  if FileExists(Path) then
+  begin
+    Version := GetIniString('Install', 'Version', '', ExpandConstant('{app}\offline-install.ini'));
+    if Version = '' then
+      if not GetVersionNumbersString(Path, Version) then
+        Version := 'unknown';
+    Log('安装目录发现旧版: ' + Version + ' (' + Path + ')');
+  end;
+end;
+
+{ 迁移旧包时，仅清理安装位置与本次目标一致的本产品卸载条目。 }
+procedure RemoveLegacyUninstallEntry(Root: Integer);
+var
+  Key, Location: String;
+begin
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A7E3C1F2-5B94-4D6A-9C0E-2F8B1D3A6E70}_is1';
+  if RegQueryStringValue(Root, Key, 'InstallLocation', Location) then
+    if CompareText(AddBackslash(Location), AddBackslash(ExpandConstant('{app}'))) = 0 then
+      if not RegDeleteKeyIncludingSubkeys(Root, Key) then
+        Log('无法清理旧版卸载列表条目');
+end;
+
 { 覆盖前先结束 Server 与设置程序（只有这几个 exe 要覆盖；DLL 按版本并排装，不用关应用）。
   没在跑时 taskkill 返回非 0，忽略。 }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  DetectPreviousInstallation;
   RetireServerExe;
   KillProcess('qingjian-server.exe');
   KillProcess('qingjian-settings.exe');
@@ -326,6 +358,11 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
+    if not SetIniString('Install', 'Version', '{#AppVersion}', ExpandConstant('{app}\offline-install.ini')) then
+      Log('无法保存安装版本标记');
+    RemoveLegacyUninstallEntry(HKLM64);
+    RemoveLegacyUninstallEntry(HKLM32);
+    RemoveLegacyUninstallEntry(HKCU);
     DeleteLegacyLogonTask;
     DeleteStaleDlls;
     DeleteRetiredServers;
