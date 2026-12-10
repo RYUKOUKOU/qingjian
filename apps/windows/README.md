@@ -87,7 +87,7 @@ Server 会记警告，但**它只警告、不拒绝**，别指望它兜住。
 :: 1) 编译出 DLL 与 Server
 cargo build -p qingjian-windows-tsf -p qingjian-windows-server
 
-:: 2) 注册文本服务（改 HKEY_CLASSES_ROOT，图标写到 %ProgramData%\Qingjian\qingjian.ico，要管理员）
+:: 2) 注册文本服务（改 HKEY_CLASSES_ROOT，由 Windows 提供默认图标，要管理员）
 regsvr32 target\debug\qingjian_tsf.dll
 
 :: 3) 起 Server（引擎在这里；没起时 DLL 吃掉字母键但没有候选，起来后下一键 / 下次聚焦自动重连）

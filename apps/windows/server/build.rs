@@ -3,7 +3,7 @@
 //! **没签名的 exe 带 uiAccess=true 会直接起不来**（「从服务器返回了一个参照」），所以缺省不带，签过名的构建才设
 //! `QINGJIAN_UIACCESS=1` 打开（`build.ps1 -Sign`）；不带的代价是候选窗在 UWP 宿主里可能被盖住（用户文档已列为已知问题）。
 //! manifest 缺省含 PerMonitorV2 DPI 感知，与运行时那次 `SetProcessDpiAwarenessContext` 一致。
-//! 另把青简图标嵌进 exe（任务管理器 / 启动项里显示）。
+//! 保留产品描述，不嵌自定义图标，由 Windows 提供通用应用图标。
 
 use embed_manifest::manifest::ExecutionLevel;
 use embed_manifest::{embed_manifest, new_manifest};
@@ -22,25 +22,22 @@ fn main() {
             .ui_access(ui_access);
         embed_manifest(manifest).expect("嵌入 Server manifest 失败");
     }
-    embed_icon();
+    embed_version_info();
     println!("cargo:rerun-if-changed=build.rs");
 }
 
-/// 图标资源要 `rc.exe`（MSVC）编，只在 Windows 宿主上做；失败只警告，别让编译挂掉。
+/// 版本资源要 `rc.exe`（MSVC）编，只在 Windows 宿主上做；失败只警告，别让编译挂掉。
 /// winresource 缺省不带 manifest，与上面链接器嵌的那份不冲突。
 #[cfg(windows)]
-fn embed_icon() {
-    const ICON: &str = "../tsf/resources/qingjian.ico";
-    println!("cargo:rerun-if-changed={ICON}");
+fn embed_version_info() {
     if let Err(error) = winresource::WindowsResource::new()
-        .set_icon(ICON)
         .set("FileDescription", "Windows Chinese Input Method (Qingjian)")
         .set("ProductName", "Qingjian")
         .compile()
     {
-        println!("cargo:warning=嵌入 Server 图标失败: {error}");
+        println!("cargo:warning=嵌入 Server 版本信息失败: {error}");
     }
 }
 
 #[cfg(not(windows))]
-fn embed_icon() {}
+fn embed_version_info() {}

@@ -1,7 +1,5 @@
 //! 自注册：写 COM 的 InprocServer32，经 `ITfInputProcessorProfiles` / `ITfCategoryMgr` 把青简登记成键盘类文本服务。
-//! 写的是 `HKEY_CLASSES_ROOT`，所以 regsvr32 要管理员。输入法图标文件在 [`icon`]。
-
-mod icon;
+//! 写的是 `HKEY_CLASSES_ROOT`，所以 regsvr32 要管理员。输入法图标由 Windows 提供。
 
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
@@ -14,7 +12,7 @@ use windows::Win32::UI::TextServices::{
     GUID_TFCAT_TIPCAP_SYSTRAYSUPPORT, GUID_TFCAT_TIPCAP_UIELEMENTENABLED, ITfCategoryMgr,
     ITfInputProcessorProfiles,
 };
-use windows::core::{GUID, Result};
+use windows::core::{GUID, Interface, PCWSTR, Result};
 use windows_registry::CLASSES_ROOT;
 
 use crate::com::{
@@ -50,7 +48,6 @@ pub(crate) fn register() -> Result<()> {
 /// 撤销 [`register`]，尽力而为。
 pub(crate) fn unregister() -> Result<()> {
     let _ = unregister_profile();
-    icon::uninstall();
     let _ = CLASSES_ROOT.remove_tree(clsid_key());
     Ok(())
 }
@@ -62,19 +59,22 @@ fn register_profile() -> Result<()> {
         };
         // AddLanguageProfile 按 null 扫描读字符串，不补 0 会多读相邻内存（曾显示成「青简C」）。
         let description = wide_z(SERVICE_DESCRIPTION);
-        let icon = icon::install()
-            .map(|path| wide_z(&path.to_string_lossy()))
-            .unwrap_or_else(|| vec![0]);
         unsafe {
             profiles.Register(&CLSID_QINGJIAN)?;
-            profiles.AddLanguageProfile(
+            // TSF 要求空指针（不是空字符串）才使用默认文本服务图标。
+            // windows crate 的切片封装不能传空指针，直接调用同一 COM 方法。
+            (profiles.vtable().AddLanguageProfile)(
+                profiles.as_raw(),
                 &CLSID_QINGJIAN,
                 LANGID_ZH_CN,
                 &GUID_PROFILE,
-                &description,
-                &icon,
+                PCWSTR(description.as_ptr()),
+                (description.len() - 1) as u32,
+                PCWSTR::null(),
                 0,
-            )?;
+                0,
+            )
+            .ok()?;
         }
         let category: ITfCategoryMgr =
             unsafe { CoCreateInstance(&CLSID_TF_CategoryMgr, None, CLSCTX_INPROC_SERVER)? };

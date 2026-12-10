@@ -1,6 +1,5 @@
 //! 编译时抓 git 构建标识（分支@短哈希 (日期)，工作区有改动短哈希后加 +，与 macOS 的 bundle.sh 一致）塞进 `QINGJIAN_BUILD`，「关于」页显示；拿不到就不设。
 //! 版本号是 `-dev` 时再接短哈希塞进 `QINGJIAN_VERSION`（与安装包的版本一致，见 installer\build.ps1）。
-//! 在 Windows 上编时把青简图标嵌进 exe（开始菜单 / 任务栏 / 搜索里显示的就是它）。
 
 use std::process::Command;
 
@@ -10,22 +9,8 @@ fn main() {
         println!("cargo:rustc-env=QINGJIAN_BUILD={build}");
     }
     println!("cargo:rustc-env=QINGJIAN_VERSION={}", dev_version());
-    embed_icon();
     stage_windows_runtime();
 }
-
-/// 图标资源要 `rc.exe`（MSVC）编，只在 Windows 宿主上做；失败只警告，别让编译挂掉。
-#[cfg(windows)]
-fn embed_icon() {
-    const ICON: &str = "../tsf/resources/qingjian.ico";
-    println!("cargo:rerun-if-changed={ICON}");
-    if let Err(error) = winresource::WindowsResource::new().set_icon(ICON).compile() {
-        println!("cargo:warning=嵌入设置程序图标失败: {error}");
-    }
-}
-
-#[cfg(not(windows))]
-fn embed_icon() {}
 
 /// 自包含部署 Windows App Runtime，并让 exe 在 Windows 10 上也能加载（定位与取舍见 docs\notes\windows-win10.md）。
 ///
