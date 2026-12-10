@@ -1,23 +1,20 @@
-//! 在 Windows 上编时把青简图标嵌进 exe（开始菜单、任务栏、Alt+Tab 里显示的就是它）。
+//! Windows 只嵌入版本信息，图标使用系统默认应用图标。
 
 fn main() {
-    embed_icon();
+    embed_version_info();
 }
 
-/// 图标资源要 `rc.exe`（MSVC）编，只在 Windows 宿主上做；失败只警告，别让编译挂掉。
+/// 版本资源要 `rc.exe`（MSVC）编，只在 Windows 宿主上做；失败只警告，别让编译挂掉。
 #[cfg(windows)]
-fn embed_icon() {
-    const ICON: &str = "../windows/tsf/resources/qingjian.ico";
-    println!("cargo:rerun-if-changed={ICON}");
+fn embed_version_info() {
     if let Err(error) = winresource::WindowsResource::new()
-        .set_icon(ICON)
         .set("FileDescription", "Qingjian Chinese Input Method Settings")
         .set("ProductName", "Qingjian")
         .compile()
     {
-        println!("cargo:warning=嵌入设置程序图标失败: {error}");
+        println!("cargo:warning=嵌入设置程序版本信息失败: {error}");
     }
 }
 
 #[cfg(not(windows))]
-fn embed_icon() {}
+fn embed_version_info() {}
