@@ -183,6 +183,10 @@ impl App for Settings {
             | Message::VocabularyRemove(_)
             | Message::VocabularyClear
             | Message::VocabularyExport(_) => self.vocabulary_message(message),
+            Message::CopyDownloadUrl(url) => {
+                bamboo_slip::set_clipboard(url);
+                self.notice = Some(("dicts_download", tr("dictionaries.url_copied").to_owned()));
+            }
             Message::Edit(id, edit) => {
                 if id == FieldId::VocabularySearch
                     && let Some(vocabulary) = self.vocabulary.as_mut()

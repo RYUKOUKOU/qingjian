@@ -217,6 +217,10 @@ downloading = "Downloading {done} / {total}"
 connecting = "Connecting…"
 
 [dictionaries]
+manual_download = "Manual dictionary / glossary downloads"
+manual_info = "Copy a URL below and download in your browser. Import dictionary .qjz files using the button above. For glossaries, extract .qj from .qjz, keep names such as glossary-ja.qj, and place them in %LOCALAPPDATA%\\Qingjian\\downloads\\glossaries, then reopen Settings. This app does not access these URLs."
+copy_url = "Copy URL"
+url_copied = "URL copied. Open it manually in your browser."
 section_bundled = "Bundled dictionaries"
 base = "Base dictionary"
 no_bundled = "No bundled domain dictionaries found"

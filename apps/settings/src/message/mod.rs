@@ -21,6 +21,8 @@ use crate::vocabulary::{Filter, Format, Sort, View};
 #[derive(Debug, Clone)]
 pub enum Message {
     Page(PageId),
+    /// 只复制手动下载地址，不打开浏览器。
+    CopyDownloadUrl(&'static str),
     /// 工具栏的前后箭头：回到上一个看过的页、再走回来。
     Back,
     Forward,

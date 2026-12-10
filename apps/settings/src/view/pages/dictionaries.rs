@@ -90,7 +90,9 @@ pub fn dictionaries(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Re
     )?);
     out.push(blocked(ui, page)?);
 
-    if !cfg!(windows) {
+    if cfg!(windows) {
+        out.extend(manual_downloads(ui, page)?);
+    } else {
         if theme.look == Look::Plain {
             out.push(section_title(
                 ui,
@@ -384,4 +386,23 @@ fn blocked(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError> {
         );
     }
     group(ui, theme, &rows)
+}
+
+/// 离线版只提供静态地址；不取在线清单，也不交给系统浏览器。
+fn manual_downloads(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderError> {
+    let theme = &page.theme;
+    let mut out = vec![section_title(ui, theme, tr("dictionaries.manual_download"))?];
+    out.push(paragraph(ui, theme, tr("dictionaries.manual_info"), None)?);
+    out.extend(notice(ui, page)?);
+    for (label, url) in [
+        ("Gitee", "https://gitee.com/qingjian-team/qingjian-dicts/releases"),
+        ("GitHub", "https://github.com/qingjian-team/qingjian-dicts/releases"),
+    ] {
+        let address = paragraph(ui, theme, url, None)?;
+        let copy = Button::new(tr("dictionaries.copy_url")).build(
+            ui, theme, ("copy-dictionary-url", label), Message::CopyDownloadUrl(url),
+        )?;
+        out.push(group(ui, theme, &[address, copy])?);
+    }
+    Ok(out)
 }

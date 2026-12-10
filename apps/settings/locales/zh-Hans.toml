@@ -217,6 +217,10 @@ downloading = "正在下载 {done} / {total}"
 connecting = "正在连接…"
 
 [dictionaries]
+manual_download = "手动下载词库 / 释义表"
+manual_info = "复制下方 URL 后自行在浏览器中下载。普通词库的 .qjz 可用上方的导入按钮导入；日语等释义表的 .qjz 请用解压工具解出 .qj，保留 glossary-ja.qj 等文件名，放到 %LOCALAPPDATA%\\Qingjian\\downloads\\glossaries 后重新打开设置。程序不会访问这些 URL。"
+copy_url = "复制 URL"
+url_copied = "URL 已复制，请手动在浏览器中打开。"
 section_bundled = "随包词库"
 base = "基础词库"
 no_bundled = "没找到随包的领域词库"
