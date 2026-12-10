@@ -270,7 +270,6 @@ fn main() -> ExitCode {
     let usage_path = user
         .as_ref()
         .map(|user| user.records().join(qingjian_predict::API_USAGE_FILE));
-    qingjian_windows_server::clipboard_process::sync(config.clipboard.enabled);
     dispatch::attach_cloud(&mut engine, &config.predict, usage_path);
     let router_config = RouterConfig::from(&config);
     let mut router = Router::new(engine, router_config.clone());
