@@ -34,82 +34,83 @@ const SOURCES: [(&str, &str); 9] = [
 
 pub fn about(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, RenderError> {
     let theme = &page.theme;
-    let update = &page.settings.config.update;
     let mut out = vec![header(ui, page)?];
 
-    let channel = choice(
-        ui,
-        page,
-        "update-channel",
-        &UpdateChannel::ALL,
-        update.channel,
-        UpdateChannel::label,
-        |value| Message::set("update", "channel", value.key()),
-    )?;
-    let running = page.settings.update.running();
-    let check = Button::new(if running {
-        tr("about.checking")
-    } else {
-        tr("about.check_now")
-    })
-    .disabled(running)
-    .build(ui, theme, "check-update", Message::CheckUpdate)?;
-    let mut rows = vec![
-        toggle_info(
+    if !cfg!(windows) {
+        let update = &page.settings.config.update;
+        let channel = choice(
             ui,
             page,
-            tr("about.auto_check"),
-            Some(tr("about.auto_check_info")),
-            ("update", "check"),
-            update.check,
-            false,
-        )?,
-        SettingRow::new(tr("about.channel"))
-            .info(tr("about.channel_info"))
-            .control(channel)
-            .build(ui, theme)?,
-        with_notice(
-            ui,
-            page,
-            SettingRow::new(tr("about.check_update")).control(check),
-            "update",
-        )?,
-    ];
-    if let Some(found) = page.settings.update.available(update) {
-        let title = tr_args("about.new_version", &[("version", &found.version)]);
-        let download = Button::new(tr("about.download")).primary().build(
-            ui,
-            theme,
-            "download",
-            Message::Run(Action::OpenDownload),
+            "update-channel",
+            &UpdateChannel::ALL,
+            update.channel,
+            UpdateChannel::label,
+            |value| Message::set("update", "channel", value.key()),
         )?;
-        // 竹青把更新日志前几条另起一行；两种原生外观照系统设置，前三条写在这一行标题下面当说明
-        let native = theme.look != Look::Plain;
-        let notes = found
-            .notes
-            .iter()
-            .take(if native { 3 } else { 6 })
-            .map(|line| plain_note(line))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let row = SettingRow::new(&title).control(download);
-        if native {
-            let row = if notes.is_empty() {
-                row
-            } else {
-                row.detail(&notes)
-            };
-            rows.push(row.build(ui, theme)?);
+        let running = page.settings.update.running();
+        let check = Button::new(if running {
+            tr("about.checking")
         } else {
-            rows.push(row.build(ui, theme)?);
-            if !notes.is_empty() {
-                rows.push(note(ui, page, None, &notes)?);
+            tr("about.check_now")
+        })
+        .disabled(running)
+        .build(ui, theme, "check-update", Message::CheckUpdate)?;
+        let mut rows = vec![
+            toggle_info(
+                ui,
+                page,
+                tr("about.auto_check"),
+                Some(tr("about.auto_check_info")),
+                ("update", "check"),
+                update.check,
+                false,
+            )?,
+            SettingRow::new(tr("about.channel"))
+                .info(tr("about.channel_info"))
+                .control(channel)
+                .build(ui, theme)?,
+            with_notice(
+                ui,
+                page,
+                SettingRow::new(tr("about.check_update")).control(check),
+                "update",
+            )?,
+        ];
+        if let Some(found) = page.settings.update.available(update) {
+            let title = tr_args("about.new_version", &[("version", &found.version)]);
+            let download = Button::new(tr("about.download")).primary().build(
+                ui,
+                theme,
+                "download",
+                Message::Run(Action::OpenDownload),
+            )?;
+            // 竹青把更新日志前几条另起一行；两种原生外观照系统设置，前三条写在这一行标题下面当说明
+            let native = theme.look != Look::Plain;
+            let notes = found
+                .notes
+                .iter()
+                .take(if native { 3 } else { 6 })
+                .map(|line| plain_note(line))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let row = SettingRow::new(&title).control(download);
+            if native {
+                let row = if notes.is_empty() {
+                    row
+                } else {
+                    row.detail(&notes)
+                };
+                rows.push(row.build(ui, theme)?);
+            } else {
+                rows.push(row.build(ui, theme)?);
+                if !notes.is_empty() {
+                    rows.push(note(ui, page, None, &notes)?);
+                }
             }
         }
+        out.push(section_title(ui, theme, tr("about.section_update"))?);
+        out.push(group(ui, theme, &rows)?);
     }
-    out.push(section_title(ui, theme, tr("about.section_update"))?);
-    out.push(group(ui, theme, &rows)?);
-
     out.push(section_title(ui, theme, tr("about.section_license"))?);
     let license = note(ui, page, None, tr("about.license"))?;
     out.push(group(ui, theme, &[license])?);
@@ -209,14 +210,18 @@ fn header(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError> {
         Visual::Group,
         &brand,
     )?;
-    let links = actions(
-        ui,
-        page,
-        &[
-            (tr("about.website"), Action::OpenWebsite),
-            ("GitHub", Action::OpenRepository),
-        ],
-    )?;
+    let mut children = vec![brand];
+    if !cfg!(windows) {
+        let links = actions(
+            ui,
+            page,
+            &[
+                (tr("about.website"), Action::OpenWebsite),
+                ("GitHub", Action::OpenRepository),
+            ],
+        )?;
+        children.push(links);
+    }
     ui.scene().node(
         Style {
             flex_direction: FlexDirection::Row,
@@ -230,7 +235,7 @@ fn header(ui: &mut Ui<Message>, page: &Page) -> Result<NodeId, RenderError> {
             ..Style::default()
         },
         Visual::Group,
-        &[brand, links],
+        &children,
     )
 }
 

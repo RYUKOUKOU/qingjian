@@ -10,6 +10,10 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(crate) fn client() -> Result<reqwest::Client, DownloadError> {
+    // Windows 离线版不建立下载客户端。
+    if cfg!(windows) {
+        return Err(DownloadError::CantStart("Downloads are unavailable in the offline edition".to_owned()));
+    }
     builder()
         .connect_timeout(CONNECT_TIMEOUT)
         .read_timeout(READ_TIMEOUT)

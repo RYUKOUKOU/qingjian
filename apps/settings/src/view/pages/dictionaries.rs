@@ -90,16 +90,18 @@ pub fn dictionaries(ui: &mut Ui<Message>, page: &Page) -> Result<Vec<NodeId>, Re
     )?);
     out.push(blocked(ui, page)?);
 
-    if theme.look == Look::Plain {
-        out.push(section_title(
-            ui,
-            theme,
-            tr("dictionaries.section_download"),
-        )?);
-        out.extend(notice(ui, page)?);
-        out.extend(downloads(ui, page)?);
-    } else {
-        out.extend(both_shelves(ui, page)?);
+    if !cfg!(windows) {
+        if theme.look == Look::Plain {
+            out.push(section_title(
+                ui,
+                theme,
+                tr("dictionaries.section_download"),
+            )?);
+            out.extend(notice(ui, page)?);
+            out.extend(downloads(ui, page)?);
+        } else {
+            out.extend(both_shelves(ui, page)?);
+        }
     }
     Ok(out)
 }

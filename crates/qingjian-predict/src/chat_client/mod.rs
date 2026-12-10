@@ -175,6 +175,9 @@ impl ChatClient {
 
     /// 发一次请求，返回原始 JSON。
     async fn send(&self, body: &serde_json::Value) -> Result<serde_json::Value, PredictError> {
+        if cfg!(windows) {
+            return Err(PredictError::Offline);
+        }
         if let Some(path) = &self.usage_path {
             ApiUsageStats::record_request(path);
         }

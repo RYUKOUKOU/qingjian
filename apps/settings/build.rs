@@ -9,7 +9,12 @@ fn main() {
 fn embed_icon() {
     const ICON: &str = "../windows/tsf/resources/qingjian.ico";
     println!("cargo:rerun-if-changed={ICON}");
-    if let Err(error) = winresource::WindowsResource::new().set_icon(ICON).compile() {
+    if let Err(error) = winresource::WindowsResource::new()
+        .set_icon(ICON)
+        .set("FileDescription", "Qingjian Chinese Input Method Settings")
+        .set("ProductName", "Qingjian")
+        .compile()
+    {
         println!("cargo:warning=嵌入设置程序图标失败: {error}");
     }
 }

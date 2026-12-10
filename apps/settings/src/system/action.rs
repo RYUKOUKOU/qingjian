@@ -98,6 +98,15 @@ fn open_dir(dir: Option<PathBuf>) -> Result<String, String> {
 /// 交给系统打开（目录、网址都行）。
 pub fn open(target: &str) -> Result<(), String> {
     if cfg!(windows) {
+        use std::path::{Component, Prefix};
+
+        let path = Path::new(target);
+        let drive = matches!(path.components().next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_)));
+        if !drive || !path.is_absolute() {
+            return Err("The offline edition only opens local paths".to_owned());
+        }
+    }
+    if cfg!(windows) {
         spawn("explorer.exe", &[target])
     } else if cfg!(target_os = "macos") {
         spawn("/usr/bin/open", &[target])

@@ -164,7 +164,7 @@ impl StatusSink for UiHandle {
     }
 
     fn open_legacy_settings(&self) {
-        launch_sibling("qingjian-settings-legacy.exe");
+        open_settings();
     }
 }
 

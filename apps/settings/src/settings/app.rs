@@ -34,6 +34,21 @@ impl App for Settings {
     }
 
     fn update(&mut self, message: Message) -> bool {
+        if cfg!(windows)
+            && matches!(
+                &message,
+                Message::TestCloud
+                    | Message::CheckUpdate
+                    | Message::DownloadModel(_)
+                    | Message::DownloadDict(_)
+                    | Message::FetchDictIndex
+                    | Message::OpenLink(_)
+                    | Message::OpenDoc(_)
+                    | Message::Run(Action::OpenWebsite | Action::OpenRepository | Action::OpenDownload)
+            )
+        {
+            return true;
+        }
         let armed = self.armed.take();
         let remove_armed = self.remove_armed.take();
         let dict_remove_armed = self.dict_remove_armed.take();
@@ -382,10 +397,14 @@ impl App for Settings {
     /// 窗口起来、拿到叫醒的句柄时取一次词库与模型清单：进「词库」「实验功能」页时多半已经取好了。
     /// 有上次缓存的清单就先按它补下升级前开着的词库。
     fn set_waker(&mut self, waker: Waker) {
-        self.dict_index.start(notify(Some(waker.clone())));
-        self.model_index.start(notify(Some(waker.clone())));
+        if !cfg!(windows) {
+            self.dict_index.start(notify(Some(waker.clone())));
+            self.model_index.start(notify(Some(waker.clone())));
+        }
         self.waker = Some(waker);
-        self.restore_next();
+        if !cfg!(windows) {
+            self.restore_next();
+        }
     }
 
     fn set_window(&mut self, window: ParentWindow) {
