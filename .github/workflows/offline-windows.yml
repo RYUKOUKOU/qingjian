@@ -36,6 +36,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
+      - name: Enforce no HTTP runtime dependencies
+        run: python tools/release/check-offline-deps.py --output target/installer/runtime-dependencies.txt
+
       - name: Download regression
         run: python -m unittest discover -s tools/release -p "test_mirror.py"
 
@@ -60,6 +63,9 @@ jobs:
           Start-Process -FilePath $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait
           & "${env:ProgramFiles}\Inno Setup 7\ISCC.exe" --version
 
+      - name: Local functionality regression
+        run: cargo test --locked -p qingjian-core -p qingjian-dictionary -p qingjian-translate -p qingjian-learning -p qingjian-lm -p qingjian-neural --lib
+
       - name: Windows Server offline regression
         run: cargo test --locked -p qingjian-windows-server --lib legacy_cloud_configuration_cannot_enable_prediction_on_reload
 
@@ -69,7 +75,7 @@ jobs:
       - name: Offline network boundaries
         run: |
           cargo test --locked -p qingjian-download -p qingjian-update -p qingjian-predict --lib offline_
-          cargo test --locked -p qingjian-settings --bin qingjian-settings offline_network_actions_remain_blocked
+          cargo test --locked -p qingjian-settings --bin qingjian-settings offline_
 
       - name: Build installer
         shell: pwsh
@@ -80,7 +86,7 @@ jobs:
         run: ./apps/windows/installer/test-install.ps1
 
       - name: Record runtime dependency audit
-        run: cargo tree --locked --target x86_64-pc-windows-msvc -p qingjian-windows-server -p qingjian-windows-tsf -p qingjian-settings -e normal > target/installer/runtime-dependencies.txt
+        run: python tools/release/check-offline-deps.py --output target/installer/runtime-dependencies.txt
 
       - name: Write checksum
         shell: pwsh
