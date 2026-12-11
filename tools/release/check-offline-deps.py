@@ -31,7 +31,10 @@ def main():
                    '--prefix', 'none', '--format', '{p}']
         for package in packages:
             command.extend(['-p', package])
-        result = subprocess.run(command, check=True, text=True, capture_output=True, encoding='utf-8')
+        result = subprocess.run(command, check=False, text=True, capture_output=True, encoding='utf-8')
+        if result.returncode:
+            print(result.stderr, file=sys.stderr)
+            return result.returncode
         names = {line.split()[0] for line in result.stdout.splitlines() if line.strip()}
         found = sorted(name for name in names if name in FORBIDDEN or re.search(r'(^|[-_])(http|https|websocket)([-_]|$)', name))
         reports.extend([f'## {target}', result.stdout, f'Forbidden runtime dependencies: {found}'])

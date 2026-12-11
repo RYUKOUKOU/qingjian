@@ -20,6 +20,7 @@ uuid.workspace = true
 jiff.workspace = true
 
 [features]
+rustls = ["async-openai/rustls-no-provider", "dep:rustls", "dep:webpki-roots"]
 # 加密连接用哪套：桌面走系统 TLS（Windows SChannel、macOS Security、Linux OpenSSL）；
 # 安卓没有可链的系统 TLS，走 rustls（ring + 内置 Mozilla 根证书，不要 Java 侧组件）
 default = ["native-tls"]
@@ -31,4 +32,3 @@ tokio.workspace = true
 reqwest.workspace = true
 rustls = { workspace = true, optional = true }
 webpki-roots = { workspace = true, optional = true }
-rustls = ["async-openai/rustls-no-provider", "dep:rustls", "dep:webpki-roots"]

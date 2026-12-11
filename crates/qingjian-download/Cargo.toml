@@ -23,6 +23,7 @@ thiserror.workspace = true
 tracing.workspace = true
 
 [features]
+rustls = ["reqwest/rustls-no-provider", "dep:rustls", "dep:webpki-roots"]
 default = ["native-tls"]
 # 桌面：系统 TLS 与系统代理
 native-tls = ["reqwest/native-tls", "reqwest/system-proxy"]
@@ -33,4 +34,3 @@ reqwest.workspace = true
 rustls = { workspace = true, optional = true }
 tokio.workspace = true
 webpki-roots = { workspace = true, optional = true }
-rustls = ["reqwest/rustls-no-provider", "dep:rustls", "dep:webpki-roots"]
