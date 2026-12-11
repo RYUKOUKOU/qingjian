@@ -6,7 +6,7 @@
 //! 下载目录各端自己定：桌面是用户目录的 `downloads/`，安卓是学习数据目录下的 `downloads/`；下面的 `dicts/`、`glossaries/`、`models/` 与输入法读的同一处。
 
 // 两个 TLS 特性同时开时（工作区一起编：桌面缺省 native-tls，安卓开 rustls）用的是系统 TLS，根证书表只在只开 rustls 时用上
-#[cfg(feature = "rustls")]
+#[cfg(all(not(windows), feature = "rustls"))]
 use webpki_roots as _;
 
 pub mod dicts;

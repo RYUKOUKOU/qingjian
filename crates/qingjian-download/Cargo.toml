@@ -15,20 +15,22 @@ flate2 = "1.1.10"
 qingjian-core.workspace = true
 qingjian-format.workspace = true
 qingjian-translate.workspace = true
-reqwest.workspace = true
-rustls = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
 tar = { version = "0.4", default-features = false }
 thiserror.workspace = true
-tokio.workspace = true
 tracing.workspace = true
-webpki-roots = { workspace = true, optional = true }
 
 [features]
 default = ["native-tls"]
 # 桌面：系统 TLS 与系统代理
 native-tls = ["reqwest/native-tls", "reqwest/system-proxy"]
 # 安卓没有可链的系统 TLS：ring 做加密、内置 Mozilla 根证书
+
+[target.'cfg(not(windows))'.dependencies]
+reqwest.workspace = true
+rustls = { workspace = true, optional = true }
+tokio.workspace = true
+webpki-roots = { workspace = true, optional = true }
 rustls = ["reqwest/rustls-no-provider", "dep:rustls", "dep:webpki-roots"]

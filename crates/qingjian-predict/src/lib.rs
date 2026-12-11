@@ -9,26 +9,40 @@
 
 // 两个 TLS 特性同时开时（工作区一起编：桌面缺省 native-tls，安卓开 rustls）用的是系统 TLS，
 // 根证书表这时编不进去，这里引一下免得 Cargo 报它没用
-#[cfg(feature = "rustls")]
+#[cfg(all(not(windows), feature = "rustls"))]
 use webpki_roots as _;
 
+#[cfg(not(windows))]
 mod cache;
+#[cfg(not(windows))]
 mod chat_client;
+#[cfg(not(windows))]
 mod cloud_predictor;
 mod config;
+#[cfg(not(windows))]
 mod connection;
+#[cfg(not(windows))]
 mod error;
+#[cfg(not(windows))]
 mod gloss;
+#[cfg(not(windows))]
 mod prompt;
+#[cfg(not(windows))]
 mod reply;
+#[cfg(not(windows))]
 mod suspension;
 mod usage;
+#[cfg(not(windows))]
 mod worker;
 
+#[cfg(not(windows))]
 pub use cloud_predictor::CloudPredictor;
 pub use config::PredictConfig;
+#[cfg(not(windows))]
 pub use connection::{ConnectionReport, ConnectionTest};
+#[cfg(not(windows))]
 pub use error::PredictError;
+#[cfg(not(windows))]
 pub use gloss::CloudGlossFiller;
 
 pub use usage::{

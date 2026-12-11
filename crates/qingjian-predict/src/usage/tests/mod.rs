@@ -107,6 +107,7 @@ fn malformed_statistics_are_preserved_instead_of_reset() {
     assert_eq!(std::fs::read(&path).unwrap(), b"{broken");
 }
 
+#[cfg(not(windows))]
 mod requests;
 
 #[test]
